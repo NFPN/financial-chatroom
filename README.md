@@ -1,5 +1,7 @@
 # Financial Chatroom
 
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+
 A real-time browser-based chat application built with .NET 10, using Clean Architecture. Users can register, log in, chat in rooms, and request live stock quotes via bot commands.
 
 ## Features
@@ -34,9 +36,37 @@ AAPL.US quote is $186.19 per share
 
 ## Architecture
 
-```
-Domain  →  Application  →  Infrastructure  →  API
-                                         →  Bot (Worker)
+```mermaid
+flowchart TD
+    Browser["🌐 Browser"]
+
+    subgraph api["FinancialChatRoom.Api"]
+        Hub["ChatHub\n(SignalR)"]
+        Controllers["REST Controllers\n/auth · /rooms · /messages"]
+        SRC["StockResponseConsumer\n(BackgroundService)"]
+    end
+
+    subgraph bot["FinancialChatRoom.Bot"]
+        BotSvc["StockBotService\n(BackgroundService)"]
+        StooqClient["StooqClient"]
+    end
+
+    RMQ[("RabbitMQ")]
+    DB[("PostgreSQL")]
+    StooqAPI["stooq.com\nCSV API"]
+
+    Browser -- "WebSocket (SignalR)" --> Hub
+    Browser -- "HTTP REST" --> Controllers
+    Hub -- "chat message → save" --> DB
+    Hub -- "stock-commands queue" --> RMQ
+    Controllers -- "query / auth" --> DB
+    SRC -- "save bot message" --> DB
+    SRC -- "ReceiveMessage broadcast" --> Browser
+    RMQ -- "stock-commands" --> BotSvc
+    RMQ -- "stock-responses" --> SRC
+    BotSvc --> StooqClient
+    StooqClient -- "CSV HTTP GET" --> StooqAPI
+    BotSvc -- "stock-responses queue" --> RMQ
 ```
 
 | Layer | Responsibility |
@@ -47,17 +77,7 @@ Domain  →  Application  →  Infrastructure  →  API
 | **API** | SignalR hub, REST controllers, stock-response consumer, static frontend |
 | **Bot** | RabbitMQ consumer → Stooq API → stock-response publisher |
 
-## Message Flow
-
-```
-User → SignalR Hub → RabbitMQ (stock-commands)
-                          ↓
-                       StockBot → Stooq API
-                          ↓
-               RabbitMQ (stock-responses)
-                          ↓
-               API Consumer → DB + SignalR broadcast
-```
+> See [`docs/`](docs/) for per-project deep-dives.
 
 ## Local Development
 
