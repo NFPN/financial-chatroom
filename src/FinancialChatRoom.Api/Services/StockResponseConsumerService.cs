@@ -106,8 +106,21 @@ public sealed class StockResponseConsumerService(
 
     public override async Task StopAsync(CancellationToken ct)
     {
-        if (_channel is not null) await _channel.DisposeAsync();
-        if (_connection is not null) await _connection.DisposeAsync();
+        // Dispose channel before connection. ObjectDisposedException can occur when the
+        // AutorecoveringConnection's internal semaphore is already gone (e.g. in tests where
+        // containers shut down concurrently), so we swallow it during shutdown.
+        try
+        {
+            if (_channel is not null) await _channel.DisposeAsync();
+        }
+        catch (ObjectDisposedException) { }
+
+        try
+        {
+            if (_connection is not null) await _connection.DisposeAsync();
+        }
+        catch (ObjectDisposedException) { }
+
         await base.StopAsync(ct);
     }
 
