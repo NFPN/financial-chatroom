@@ -1,0 +1,6 @@
+@FinancialChatRoom.Api_HostAddress = http://localhost:5122
+
+GET {{FinancialChatRoom.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\FinancialChatRoom.Domain\FinancialChatRoom.Domain.csproj" />
+    <ProjectReference Include="..\FinancialChatRoom.Application\FinancialChatRoom.Application.csproj" />
+    <ProjectReference Include="..\FinancialChatRoom.Infrastructure\FinancialChatRoom.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

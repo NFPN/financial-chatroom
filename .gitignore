@@ -1,0 +1,71 @@
+## Ignore Visual Studio temporary files, build results, and folders.
+
+### User-specific files
+*.rsuser
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+### Build results
+[Dirtyscratch folders][Dirtyscratch]
+[Binaries/object files][Binaries/object files]
+bin/
+obj/
+
+### Runtime files
+*.pidb
+*.log
+*.tmp
+*.bak
+*.orig
+*~
+
+### IDE
+.vs/
+.idea/
+*.swp
+*.swo
+*~
+
+### Windows image file caches
+Thumbs.DB
+Thumbs.db
+
+### Mac
+.DS_Store
+
+### Docker
+docker-compose.yml.override
+
+### Environment variables
+.env
+.env.local
+.env.production
+
+### Database files
+*.mdf
+*.ldf
+*.ndf
+
+### Test results[Tt][Rr]
+[TestResults][Testresults]
+TestResults/
+coverage.coffee
+*.coveragereport.xml
+
+### Node.js (if used for frontend later)
+node_modules/
+npm-debug.log
+yarn-error.log
+
+### Build output
+publish/
+wwwroot/lib/
+
+### JetBrains
+.idea/
+*.iml
+
+### Documents
+ProjectInstructions.md

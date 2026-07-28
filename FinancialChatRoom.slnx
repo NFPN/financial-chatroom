@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FinancialChatRoom.Api/FinancialChatRoom.Api.csproj" />
+    <Project Path="src/FinancialChatRoom.Application/FinancialChatRoom.Application.csproj" />
+    <Project Path="src/FinancialChatRoom.Bot/FinancialChatRoom.Bot.csproj" />
+    <Project Path="src/FinancialChatRoom.Domain/FinancialChatRoom.Domain.csproj" />
+    <Project Path="src/FinancialChatRoom.Infrastructure/FinancialChatRoom.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FinancialChatRoom.Tests/FinancialChatRoom.Tests.csproj" />
+  </Folder>
+</Solution>
