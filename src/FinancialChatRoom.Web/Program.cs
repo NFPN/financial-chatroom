@@ -68,7 +68,7 @@ builder.Services.AddHostedService<StockResponseConsumerService>();
 if (localMode)
 {
     // Embedded bot + Stooq client — no RabbitMQ or separate Bot process required
-    builder.Services.AddHttpClient<StooqClient>();
+    builder.Services.AddSingleton<StooqClient>();
     builder.Services.AddHostedService<InMemoryStockBotService>();
 }
 
