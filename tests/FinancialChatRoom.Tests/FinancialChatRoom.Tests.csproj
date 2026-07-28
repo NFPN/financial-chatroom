@@ -21,6 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\FinancialChatRoom.Bot\FinancialChatRoom.Bot.csproj" />
     <ProjectReference Include="..\..\src\FinancialChatRoom.Infrastructure\FinancialChatRoom.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\FinancialChatRoom.Application\FinancialChatRoom.Application.csproj" />
     <ProjectReference Include="..\..\src\FinancialChatRoom.Domain\FinancialChatRoom.Domain.csproj" />
