@@ -8,6 +8,7 @@ using FinancialChatRoom.Infrastructure.Persistence;
 using FinancialChatRoom.Web.BackgroundServices;
 using FinancialChatRoom.Web.Hubs;
 using FinancialChatRoom.Web.Services;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -74,11 +75,11 @@ if (localMode)
 
 var app = builder.Build();
 
-// ── DB: create schema and seed default room ───────────────────────────────────
+// ── DB: apply pending migrations and seed default room ────────────────────────
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    await db.Database.EnsureCreatedAsync();
+    await db.Database.MigrateAsync();
 
     var rooms = scope.ServiceProvider.GetRequiredService<IChatRoomRepository>();
     if (!(await rooms.GetAllAsync()).Any())
@@ -86,7 +87,6 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.UseStaticFiles();
-app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 

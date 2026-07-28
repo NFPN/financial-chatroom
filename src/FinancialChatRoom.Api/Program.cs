@@ -38,7 +38,7 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    await db.Database.EnsureCreatedAsync();
+    await db.Database.MigrateAsync();
 
     var rooms = scope.ServiceProvider.GetRequiredService<IChatRoomRepository>();
     if (!(await rooms.GetAllAsync()).Any())
