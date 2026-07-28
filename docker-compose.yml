@@ -26,15 +26,16 @@ services:
       timeout: 5s
       retries: 10
 
-  api:
+  web:
     build:
       context: .
-      dockerfile: src/FinancialChatRoom.Api/Dockerfile
+      dockerfile: src/FinancialChatRoom.Web/Dockerfile
     ports:
       - "8080:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:8080
+      UseLocalMode: "false"
       ConnectionStrings__DefaultConnection: "Host=postgres;Database=financialchatroom;Username=postgres;Password=postgres"
       RabbitMQ__Host: rabbitmq
       RabbitMQ__Username: guest

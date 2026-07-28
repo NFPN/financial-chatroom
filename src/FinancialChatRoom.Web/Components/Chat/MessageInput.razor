@@ -1,0 +1,62 @@
+@using MediatR
+@using FinancialChatRoom.Application.Chat.Commands
+@using FinancialChatRoom.Application.Stock.Commands
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IMediator Mediator
+@inject ChatNotifier Notifier
+
+<div class="input-row">
+    <input @bind="content"
+           @bind:event="oninput"
+           @onkeydown="HandleKeyDown"
+           placeholder="Type a message… or /stock=AAPL.US"
+           disabled="@sending" />
+    <button @onclick="SendAsync" disabled="@(sending || string.IsNullOrWhiteSpace(content))">Send</button>
+</div>
+<div class="hint">Tip: type <code>/stock=AAPL.US</code> for a live quote</div>
+
+@code {
+    [Parameter, EditorRequired] public Guid RoomId { get; set; }
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private string content = "";
+    private bool sending = false;
+
+    private async Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(content))
+            await SendAsync();
+    }
+
+    private async Task SendAsync()
+    {
+        var text = content.Trim();
+        if (string.IsNullOrEmpty(text)) return;
+
+        var userName = (AuthState is not null)
+            ? (await AuthState).User.Identity?.Name ?? "Anonymous"
+            : "Anonymous";
+
+        sending = true;
+        content = "";
+        try
+        {
+            if (text.StartsWith("/stock=", StringComparison.OrdinalIgnoreCase))
+            {
+                var stockCode = text[7..].Trim();
+                if (!string.IsNullOrWhiteSpace(stockCode))
+                    await Mediator.Send(new RequestStockQuoteCommand(RoomId, userName, stockCode));
+            }
+            else
+            {
+                var message = await Mediator.Send(new SendMessageCommand(RoomId, userName, text));
+                // Notify Blazor components directly (ChatHub would do this for SignalR clients)
+                await Notifier.BroadcastAsync(RoomId, message);
+            }
+        }
+        finally
+        {
+            sending = false;
+        }
+    }
+}

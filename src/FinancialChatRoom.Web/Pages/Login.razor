@@ -1,0 +1,128 @@
+@page "/login"
+@using Microsoft.AspNetCore.Identity
+@using FinancialChatRoom.Infrastructure.Entities
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+@inject NavigationManager Nav
+@attribute [AllowAnonymous]
+
+<div class="auth-card">
+    <h1>💹 Financial Chatroom</h1>
+
+    <div class="tab-row">
+        <button class="tab @(activeTab == "login" ? "active" : "")" @onclick='() => activeTab = "login"'>Login</button>
+        <button class="tab @(activeTab == "register" ? "active" : "")" @onclick='() => activeTab = "register"'>Register</button>
+    </div>
+
+    @if (activeTab == "login")
+    {
+        <div class="form-section">
+            <div class="form-group">
+                <label>Username</label>
+                <input @bind="loginUsername" type="text" placeholder="your username" />
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input @bind="loginPassword" type="password" placeholder="••••••" />
+            </div>
+            <button class="btn btn-primary" @onclick="LoginAsync">Sign In</button>
+            @if (!string.IsNullOrEmpty(loginError))
+            {
+                <p class="error">@loginError</p>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="form-section">
+            <div class="form-group">
+                <label>Username</label>
+                <input @bind="regUsername" type="text" placeholder="choose a username" />
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <input @bind="regEmail" type="email" placeholder="you@example.com" />
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input @bind="regPassword" type="password" placeholder="min 6 characters" />
+            </div>
+            <button class="btn btn-primary" @onclick="RegisterAsync">Create Account</button>
+            @if (!string.IsNullOrEmpty(regError))
+            {
+                <p class="error">@regError</p>
+            }
+            @if (!string.IsNullOrEmpty(regSuccess))
+            {
+                <p class="success">@regSuccess</p>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private string activeTab = "login";
+
+    private string loginUsername = "";
+    private string loginPassword = "";
+    private string loginError = "";
+
+    private string regUsername = "";
+    private string regEmail = "";
+    private string regPassword = "";
+    private string regError = "";
+    private string regSuccess = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var httpContext = HttpContextAccessor.HttpContext;
+        if (httpContext?.User.Identity?.IsAuthenticated == true)
+            Nav.NavigateTo("/chat");
+    }
+
+    [Inject] private IHttpContextAccessor HttpContextAccessor { get; set; } = default!;
+
+    private async Task LoginAsync()
+    {
+        loginError = "";
+        if (string.IsNullOrWhiteSpace(loginUsername) || string.IsNullOrWhiteSpace(loginPassword))
+        {
+            loginError = "Username and password are required.";
+            return;
+        }
+
+        var result = await SignInManager.PasswordSignInAsync(
+            loginUsername, loginPassword, isPersistent: true, lockoutOnFailure: false);
+
+        if (result.Succeeded)
+            Nav.NavigateTo("/chat", forceLoad: true);
+        else
+            loginError = "Invalid username or password.";
+    }
+
+    private async Task RegisterAsync()
+    {
+        regError = "";
+        regSuccess = "";
+
+        if (string.IsNullOrWhiteSpace(regUsername) || string.IsNullOrWhiteSpace(regEmail) || string.IsNullOrWhiteSpace(regPassword))
+        {
+            regError = "All fields are required.";
+            return;
+        }
+
+        var user = new ApplicationUser { UserName = regUsername, Email = regEmail };
+        var result = await UserManager.CreateAsync(user, regPassword);
+
+        if (result.Succeeded)
+        {
+            regSuccess = "Account created! Please log in.";
+            activeTab = "login";
+            loginUsername = regUsername;
+        }
+        else
+        {
+            regError = string.Join(" ", result.Errors.Select(e => e.Description));
+        }
+    }
+}

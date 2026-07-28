@@ -14,12 +14,21 @@ namespace FinancialChatRoom.Infrastructure;
 public static class DependencyInjection
 {
     /// <summary>
-    /// Registers EF Core (PostgreSQL), ASP.NET Identity, RabbitMQ publisher, and repository implementations.
+    /// Registers EF Core, ASP.NET Identity, message bus, and repository implementations.
+    /// When <c>UseLocalMode</c> is <c>true</c> in configuration, uses SQLite and an in-memory
+    /// channel bus instead of PostgreSQL and RabbitMQ — no external services required.
     /// </summary>
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
+        var localMode = configuration.GetValue<bool>("UseLocalMode");
+
         services.AddDbContext<ApplicationDbContext>(options =>
-            options.UseNpgsql(configuration.GetConnectionString("DefaultConnection")));
+        {
+            if (localMode)
+                options.UseSqlite(configuration.GetConnectionString("DefaultConnection") ?? "Data Source=chatroom.db");
+            else
+                options.UseNpgsql(configuration.GetConnectionString("DefaultConnection"));
+        });
 
         services.AddIdentity<ApplicationUser, IdentityRole>(options =>
         {
@@ -31,8 +40,16 @@ public static class DependencyInjection
         .AddEntityFrameworkStores<ApplicationDbContext>()
         .AddDefaultTokenProviders();
 
-        services.Configure<RabbitMqSettings>(configuration.GetSection("RabbitMQ"));
-        services.AddSingleton<IRabbitMqPublisher, RabbitMqPublisher>();
+        if (localMode)
+        {
+            services.AddSingleton<InMemoryStockBus>();
+            services.AddSingleton<IRabbitMqPublisher, InMemoryRabbitMqPublisher>();
+        }
+        else
+        {
+            services.Configure<RabbitMqSettings>(configuration.GetSection("RabbitMQ"));
+            services.AddSingleton<IRabbitMqPublisher, RabbitMqPublisher>();
+        }
 
         services.AddScoped<IChatMessageRepository, ChatMessageRepository>();
         services.AddScoped<IChatRoomRepository, ChatRoomRepository>();

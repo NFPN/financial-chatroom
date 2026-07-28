@@ -1,0 +1,45 @@
+@page "/chat"
+@using FinancialChatRoom.Domain.Entities
+@using FinancialChatRoom.Domain.Interfaces
+@inject IChatRoomRepository RoomRepository
+@attribute [Authorize]
+
+<div class="chat-screen">
+    <div class="chat-body">
+        <RoomSidebar
+            Rooms="rooms"
+            SelectedRoomId="selectedRoom?.Id"
+            OnRoomSelected="HandleRoomSelected" />
+
+        @if (selectedRoom is not null)
+        {
+            <div class="messages-pane">
+                <div class="room-title"># @selectedRoom.Name</div>
+                <MessageList RoomId="selectedRoom.Id" />
+                <MessageInput RoomId="selectedRoom.Id" />
+            </div>
+        }
+        else
+        {
+            <div class="messages-pane no-room">
+                <p>Select a room to start chatting.</p>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private List<ChatRoom> rooms = [];
+    private ChatRoom? selectedRoom;
+
+    protected override async Task OnInitializedAsync()
+    {
+        rooms = (await RoomRepository.GetAllAsync()).ToList();
+        selectedRoom = rooms.FirstOrDefault();
+    }
+
+    private void HandleRoomSelected(ChatRoom room)
+    {
+        selectedRoom = room;
+    }
+}

@@ -1,0 +1,18 @@
+@using FinancialChatRoom.Domain.Entities
+
+<div class="rooms-sidebar">
+    <h3>Rooms</h3>
+    @foreach (var room in Rooms)
+    {
+        <div class="room-item @(room.Id == SelectedRoomId ? "active" : "")"
+             @onclick="() => OnRoomSelected.InvokeAsync(room)">
+            # @room.Name
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public List<ChatRoom> Rooms { get; set; } = [];
+    [Parameter] public Guid? SelectedRoomId { get; set; }
+    [Parameter] public EventCallback<ChatRoom> OnRoomSelected { get; set; }
+}

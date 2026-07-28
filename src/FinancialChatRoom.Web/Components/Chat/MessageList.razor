@@ -1,0 +1,71 @@
+@using FinancialChatRoom.Application.Chat.Dtos
+@using FinancialChatRoom.Domain.Interfaces
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IChatMessageRepository MessageRepository
+@inject ChatNotifier Notifier
+@inject IJSRuntime JS
+@implements IDisposable
+
+<div class="messages-list" id="messages-list">
+    @foreach (var msg in messages)
+    {
+        var isBot = msg.UserName == "StockBot";
+        var isMe = msg.UserName == currentUser;
+        var css = isBot ? "msg bot" : isMe ? "msg mine" : "msg other";
+        <div class="@css">
+            <div class="meta">@msg.UserName · @msg.CreatedAt.ToLocalTime().ToString("HH:mm")</div>
+            <div class="content">@msg.Content</div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Guid RoomId { get; set; }
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private List<MessageDto> messages = [];
+    private string currentUser = "";
+    private Guid _subscribedRoom;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null)
+        {
+            var state = await AuthState;
+            currentUser = state.User.Identity?.Name ?? "";
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_subscribedRoom != Guid.Empty)
+            Notifier.Unsubscribe(_subscribedRoom, OnMessageReceived);
+
+        _subscribedRoom = RoomId;
+        Notifier.Subscribe(RoomId, OnMessageReceived);
+
+        var history = await MessageRepository.GetLastMessagesAsync(RoomId);
+        messages = history.Select(m => new MessageDto(m.Id, m.UserName, m.Content, m.CreatedAt, m.RoomId)).ToList();
+
+        await ScrollToBottomAsync();
+    }
+
+    private async Task OnMessageReceived(MessageDto msg)
+    {
+        if (msg.RoomId != RoomId) return;
+        messages.Add(msg);
+        await InvokeAsync(StateHasChanged);
+        await ScrollToBottomAsync();
+    }
+
+    private async Task ScrollToBottomAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("scrollToBottom", "messages-list");
+        }
+        catch { /* JS interop may fail during prerender */ }
+    }
+
+    public void Dispose() => Notifier.Unsubscribe(_subscribedRoom, OnMessageReceived);
+}
