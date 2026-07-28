@@ -69,3 +69,6 @@ wwwroot/lib/
 
 ### Documents
 ProjectInstructions.md
+
+### Playwright MCP temp files
+.playwright-mcp/
