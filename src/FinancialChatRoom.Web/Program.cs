@@ -14,31 +14,50 @@ var builder = WebApplication.CreateBuilder(args);
 // ── Core layers ───────────────────────────────────────────────────────────────
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddHttpContextAccessor();
 
-// ── Blazor Server ─────────────────────────────────────────────────────────────
+// ── Blazor Server + Razor Pages ───────────────────────────────────────────────
 builder.Services.AddRazorPages();
 builder.Services.AddServerSideBlazor();
 
-// ── SignalR hub + controllers (for external / API-test clients) ───────────────
+// ── SignalR hub ───────────────────────────────────────────────────────────────
 builder.Services.AddSignalR();
-builder.Services.AddControllers();
 
 // ── Real-time bridge for Blazor components ────────────────────────────────────
 builder.Services.AddSingleton<ChatNotifier>();
 
-// ── Cookie auth: return 401/403 instead of redirects for API clients ──────────
+// ── Cookie auth ───────────────────────────────────────────────────────────────
+// Browser requests (Razor Pages, initial Blazor load) get redirected to /account/login.
+// AJAX / JSON API requests get 401/403.
 builder.Services.ConfigureApplicationCookie(options =>
 {
+    options.LoginPath = "/account/login";
+    options.AccessDeniedPath = "/account/login";
+
     options.Events.OnRedirectToLogin = ctx =>
     {
-        ctx.Response.StatusCode = 401;
+        if (IsApiRequest(ctx.Request))
+        {
+            ctx.Response.StatusCode = 401;
+            return Task.CompletedTask;
+        }
+        ctx.Response.Redirect(ctx.RedirectUri);
         return Task.CompletedTask;
     };
     options.Events.OnRedirectToAccessDenied = ctx =>
     {
-        ctx.Response.StatusCode = 403;
+        if (IsApiRequest(ctx.Request))
+        {
+            ctx.Response.StatusCode = 403;
+            return Task.CompletedTask;
+        }
+        ctx.Response.Redirect(ctx.RedirectUri);
         return Task.CompletedTask;
     };
+
+    static bool IsApiRequest(HttpRequest req) =>
+        req.Headers.Accept.ToString().Contains("application/json") ||
+        req.Headers["X-Requested-With"] == "XMLHttpRequest";
 });
 
 // ── Background services ───────────────────────────────────────────────────────
@@ -66,17 +85,12 @@ using (var scope = app.Services.CreateScope())
         await rooms.AddAsync(new ChatRoom { Name = "General" });
 }
 
-if (app.Environment.IsDevelopment())
-{
-    // development-only tools can be added here
-}
-
 app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapControllers();
+app.MapRazorPages();
 app.MapHub<ChatHub>("/chatHub");
 app.MapBlazorHub();
 app.MapFallbackToPage("/_Host");
