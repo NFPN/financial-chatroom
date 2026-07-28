@@ -209,7 +209,15 @@ async function startSignalR() {
 
   connection.on('ReceiveMessage', appendMessage);
 
+  // Rejoin the current room after an automatic reconnect
+  connection.onreconnected(async () => {
+    if (currentRoomId) await connection.invoke('JoinRoom', currentRoomId);
+  });
+
   await connection.start();
+
+  // Join whichever room was selected during loadRooms() (which ran before the connection existed)
+  if (currentRoomId) await connection.invoke('JoinRoom', currentRoomId);
 }
 
 function appendMessage(msg) {
