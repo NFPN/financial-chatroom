@@ -4,7 +4,7 @@
 @inject IChatMessageRepository MessageRepository
 @inject ChatNotifier Notifier
 @inject IJSRuntime JS
-@implements IDisposable
+@implements IAsyncDisposable
 
 <div class="messages-list" id="messages-list">
     @foreach (var msg in messages)
@@ -26,6 +26,7 @@
     private List<MessageDto> messages = [];
     private string currentUser = "";
     private Guid _subscribedRoom;
+    private bool _disposed;
 
     protected override async Task OnInitializedAsync()
     {
@@ -38,11 +39,15 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        if (_subscribedRoom != Guid.Empty)
+        // Unsubscribe from the previous room before switching
+        if (_subscribedRoom != Guid.Empty && _subscribedRoom != RoomId)
             Notifier.Unsubscribe(_subscribedRoom, OnMessageReceived);
 
-        _subscribedRoom = RoomId;
-        Notifier.Subscribe(RoomId, OnMessageReceived);
+        if (_subscribedRoom != RoomId)
+        {
+            _subscribedRoom = RoomId;
+            Notifier.Subscribe(RoomId, OnMessageReceived);
+        }
 
         var history = await MessageRepository.GetLastMessagesAsync(RoomId);
         messages = history.Select(m => new MessageDto(m.Id, m.UserName, m.Content, m.CreatedAt, m.RoomId)).ToList();
@@ -50,12 +55,20 @@
         await ScrollToBottomAsync();
     }
 
+    /// <summary>
+    /// Called from ChatNotifier on a background thread — must marshal back to
+    /// the Blazor synchronization context via InvokeAsync for both state and JS interop.
+    /// </summary>
     private async Task OnMessageReceived(MessageDto msg)
     {
-        if (msg.RoomId != RoomId) return;
-        messages.Add(msg);
-        await InvokeAsync(StateHasChanged);
-        await ScrollToBottomAsync();
+        if (msg.RoomId != RoomId || _disposed) return;
+
+        await InvokeAsync(async () =>
+        {
+            messages.Add(msg);
+            StateHasChanged();
+            await ScrollToBottomAsync();
+        });
     }
 
     private async Task ScrollToBottomAsync()
@@ -64,8 +77,14 @@
         {
             await JS.InvokeVoidAsync("scrollToBottom", "messages-list");
         }
-        catch { /* JS interop may fail during prerender */ }
+        catch { /* JS interop unavailable during prerender or after dispose */ }
     }
 
-    public void Dispose() => Notifier.Unsubscribe(_subscribedRoom, OnMessageReceived);
+    public ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        if (_subscribedRoom != Guid.Empty)
+            Notifier.Unsubscribe(_subscribedRoom, OnMessageReceived);
+        return ValueTask.CompletedTask;
+    }
 }

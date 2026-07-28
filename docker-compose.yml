@@ -1,5 +1,8 @@
+name: chatroom
+
 services:
   postgres:
+    container_name: chatroom-db
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: financialchatroom
@@ -16,6 +19,7 @@ services:
       retries: 10
 
   rabbitmq:
+    container_name: chatroom-queue
     image: rabbitmq:3-management-alpine
     ports:
       - "5672:5672"
@@ -27,6 +31,7 @@ services:
       retries: 10
 
   web:
+    container_name: chatroom-web
     build:
       context: .
       dockerfile: src/FinancialChatRoom.Web/Dockerfile
@@ -36,8 +41,8 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:8080
       UseLocalMode: "false"
-      ConnectionStrings__DefaultConnection: "Host=postgres;Database=financialchatroom;Username=postgres;Password=postgres"
-      RabbitMQ__Host: rabbitmq
+      ConnectionStrings__DefaultConnection: "Host=chatroom-db;Database=financialchatroom;Username=postgres;Password=postgres"
+      RabbitMQ__Host: chatroom-queue
       RabbitMQ__Username: guest
       RabbitMQ__Password: guest
     depends_on:
@@ -47,12 +52,13 @@ services:
         condition: service_healthy
 
   bot:
+    container_name: chatroom-bot
     build:
       context: .
       dockerfile: src/FinancialChatRoom.Bot/Dockerfile
     environment:
       DOTNET_ENVIRONMENT: Production
-      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Host: chatroom-queue
       RabbitMQ__Username: guest
       RabbitMQ__Password: guest
     depends_on:

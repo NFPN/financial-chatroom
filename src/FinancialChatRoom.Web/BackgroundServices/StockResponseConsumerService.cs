@@ -21,16 +21,19 @@ public sealed class StockResponseConsumerService(
     IServiceScopeFactory scopeFactory,
     IHubContext<ChatHub> hubContext,
     ChatNotifier notifier,
-    ILogger<StockResponseConsumerService> logger,
-    InMemoryStockBus? inMemoryBus = null,
-    IOptions<RabbitMqSettings>? rabbitOptions = null) : BackgroundService
+    IServiceProvider serviceProvider,
+    ILogger<StockResponseConsumerService> logger) : BackgroundService
 {
     private const string Queue = "stock-responses";
     private IConnection? _connection;
     private IChannel? _channel;
 
+    // Resolved at startup — present only in local/server mode respectively
+    private readonly InMemoryStockBus? _inMemoryBus = serviceProvider.GetService<InMemoryStockBus>();
+    private readonly RabbitMqSettings? _rabbitSettings = serviceProvider.GetService<IOptions<RabbitMqSettings>>()?.Value;
+
     protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
-        inMemoryBus is not null
+        _inMemoryBus is not null
             ? RunInMemoryAsync(stoppingToken)
             : RunRabbitMqAsync(stoppingToken);
 
@@ -40,7 +43,7 @@ public sealed class StockResponseConsumerService(
     {
         logger.LogInformation("StockResponseConsumer running in local (in-memory) mode.");
 
-        await foreach (var response in inMemoryBus!.ResponseReader.ReadAllAsync(ct))
+        await foreach (var response in _inMemoryBus!.ResponseReader.ReadAllAsync(ct))
         {
             await HandleResponseAsync(response.RoomId, response.Message);
         }
@@ -92,7 +95,8 @@ public sealed class StockResponseConsumerService(
 
     private async Task ConnectWithRetryAsync(CancellationToken ct)
     {
-        var s = rabbitOptions!.Value;
+        var s = _rabbitSettings
+            ?? throw new InvalidOperationException("RabbitMQ settings not configured for server mode.");
         var factory = new ConnectionFactory
         {
             HostName = s.Host,

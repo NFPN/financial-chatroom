@@ -1,6 +1,5 @@
 @inherits LayoutComponentBase
 @inject NavigationManager Nav
-@inject IHttpContextAccessor HttpContextAccessor
 
 <div class="app-shell">
     <header class="app-header">
@@ -9,7 +8,7 @@
             <Authorized>
                 <div class="header-user">
                     <span class="username">@context.User.Identity?.Name</span>
-                    <button class="btn-logout" @onclick="LogoutAsync">Logout</button>
+                    <button class="btn-logout" @onclick="Logout">Logout</button>
                 </div>
             </Authorized>
         </AuthorizeView>
@@ -20,11 +19,5 @@
 </div>
 
 @code {
-    [Inject] private HttpClient? Http { get; set; }
-
-    private async Task LogoutAsync()
-    {
-        await Http!.PostAsync("/auth/logout", null);
-        Nav.NavigateTo("/login", forceLoad: true);
-    }
+    private void Logout() => Nav.NavigateTo("/account/logout", forceLoad: true);
 }
