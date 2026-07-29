@@ -6,7 +6,7 @@
 @inject ChatNotifier Notifier
 
 <div class="input-row">
-    <input @bind="content"
+    <input @bind="ContentText"
            @bind:event="oninput"
            @onkeydown="HandleKeyDown"
            placeholder="Type a message… or /stock=AAPL.US"
@@ -14,6 +14,10 @@
     <button @onclick="SendAsync" disabled="@(sending || string.IsNullOrWhiteSpace(content))">Send</button>
 </div>
 <div class="hint">Tip: type <code>/stock=AAPL.US</code> for a live quote</div>
+@if (!string.IsNullOrWhiteSpace(localFeedback))
+{
+    <div class="hint" style="color: red;">@localFeedback</div>
+}
 
 @code {
     [Parameter, EditorRequired] public Guid RoomId { get; set; }
@@ -21,6 +25,7 @@
 
     private string content = "";
     private bool sending = false;
+    private string? localFeedback;
 
     private async Task HandleKeyDown(KeyboardEventArgs e)
     {
@@ -39,16 +44,21 @@
 
         sending = true;
         content = "";
+        
         try
         {
-            if (text.StartsWith("/stock=", StringComparison.OrdinalIgnoreCase))
+            if (TryGetStockCode(text, out var stockCode))
             {
-                var stockCode = text[7..].Trim();
-                if (!string.IsNullOrWhiteSpace(stockCode))
-                    await Mediator.Send(new RequestStockQuoteCommand(RoomId, userName, stockCode));
+                localFeedback = null;
+                await Mediator.Send(new RequestStockQuoteCommand(RoomId, userName, stockCode));
+            }
+            else if (text.StartsWith('/'))
+            {
+                localFeedback = "Command not recognized. Use /stock=SYMBOL (example: /stock=AAPL.US).";
             }
             else
             {
+                localFeedback = null;
                 var message = await Mediator.Send(new SendMessageCommand(RoomId, userName, text));
                 // Notify Blazor components directly (ChatHub would do this for SignalR clients)
                 await Notifier.BroadcastAsync(RoomId, message);
@@ -58,5 +68,25 @@
         {
             sending = false;
         }
+    }
+
+    private string ContentText
+    {
+        get => content;
+        set
+        {
+            content = value;
+            localFeedback = null;
+        }
+    }
+
+    private static bool TryGetStockCode(string content, out string stockCode)
+    {
+        stockCode = string.Empty;
+        if (!content.StartsWith("/stock=", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        stockCode = content[7..].Trim();
+        return !string.IsNullOrWhiteSpace(stockCode);
     }
 }

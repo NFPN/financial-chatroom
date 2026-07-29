@@ -11,6 +11,7 @@ using FinancialChatRoom.Web.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Host.UseWindowsService(options => options.ServiceName = "Financial Chat Room Web");
 
 // ── Core layers ───────────────────────────────────────────────────────────────
 builder.Services.AddApplication();

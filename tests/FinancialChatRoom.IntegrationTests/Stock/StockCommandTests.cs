@@ -99,6 +99,32 @@ public class StockCommandTests(IntegrationTestFixture fixture)
             "raw /stock= commands must not be persisted");
     }
 
+    [Theory]
+    [InlineData("/test")]
+    [InlineData("/stock")]
+    [InlineData("/stock=")]
+    public async Task InvalidSlashCommand_IsIgnoredAndNotSaved(string command)
+    {
+        Factory.Publisher.Clear();
+        var (cookie, roomId) = await SetupAsync("invalidcmd");
+
+        await using var conn = Factory.CreateHubConnection(cookie);
+        await conn.StartAsync();
+        await conn.InvokeAsync("JoinRoom", roomId);
+
+        await conn.InvokeAsync("SendMessage", roomId, command);
+        await Task.Delay(200);
+
+        Factory.Publisher.Published.Should().BeEmpty("invalid slash commands must not be routed");
+
+        using var client = Factory.CreateRawClient();
+        client.DefaultRequestHeaders.Add("Cookie", cookie);
+        var history = await client.GetFromJsonAsync<List<MessageDto>>($"/messages?roomId={roomId}");
+
+        history.Should().NotContain(m => m.Content == command,
+            "invalid slash commands must not be persisted");
+    }
+
     [Fact]
     public async Task BotResponse_ArrivesOnAllRoomConnections()
     {

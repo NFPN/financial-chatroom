@@ -21,11 +21,14 @@ public class ChatHub(IMediator mediator) : Hub
     {
         var userName = Context.User?.Identity?.Name ?? "Anonymous";
 
-        if (content.StartsWith("/stock=", StringComparison.OrdinalIgnoreCase))
+        if (TryGetStockCode(content, out var stockCode))
         {
-            var stockCode = content[7..].Trim();
-            if (!string.IsNullOrWhiteSpace(stockCode))
-                await mediator.Send(new RequestStockQuoteCommand(roomId, userName, stockCode));
+            await mediator.Send(new RequestStockQuoteCommand(roomId, userName, stockCode));
+            return;
+        }
+
+        if (content.StartsWith('/'))
+        {
             return;
         }
 
@@ -40,4 +43,14 @@ public class ChatHub(IMediator mediator) : Hub
     /// <summary>Removes the caller's connection from the given room group.</summary>
     public Task LeaveRoom(Guid roomId) =>
         Groups.RemoveFromGroupAsync(Context.ConnectionId, roomId.ToString());
+
+    private static bool TryGetStockCode(string content, out string stockCode)
+    {
+        stockCode = string.Empty;
+        if (!content.StartsWith("/stock=", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        stockCode = content[7..].Trim();
+        return !string.IsNullOrWhiteSpace(stockCode);
+    }
 }
